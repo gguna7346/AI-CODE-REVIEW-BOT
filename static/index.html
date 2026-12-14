@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Code Review Bot | Automated PR Code Reviews</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Automated AI-powered Pull Request code reviewer powered by Google Gemini and FastAPI. Connect GitHub, authorize app, select repositories, and enable instant automated PR code reviews.">
+  
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Highlight.js Theme -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css">
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- Ambient Glowing Orbs -->
+  <div class="bg-glow-orb-1"></div>
+  <div class="bg-glow-orb-2"></div>
+
+  <div class="container">
+    
+    <!-- Navbar -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div>
+          <span class="brand-title">AI Code Review Bot</span>
+          <span class="brand-badge">Gemini 2.5 Flash</span>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <div class="status-indicator" id="navConnectionStatus">
+          <div class="status-dot"></div>
+          <span id="navStatusText">Checking GitHub...</span>
+        </div>
+        <a href="https://github.com/" target="_blank" rel="noopener" class="btn-github">
+          <i class="fa-brands fa-github"></i>
+          <span>GitHub App</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Interactive Onboarding Workflow Flowchart Stepper -->
+    <section class="workflow-banner">
+      <div class="workflow-stepper">
+        <div class="workflow-step active" id="stepNode1" title="Click to go to Step 1: Connect GitHub">
+          <div class="step-circle"><i class="fa-brands fa-github"></i></div>
+          <span class="step-label">1. Connect GitHub</span>
+        </div>
+        <div class="workflow-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+        
+        <div class="workflow-step" id="stepNode2" title="Click to go to Step 2: Authorize App">
+          <div class="step-circle"><i class="fa-solid fa-shield-halved"></i></div>
+          <span class="step-label">2. Authorize App</span>
+        </div>
+        <div class="workflow-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+
+        <div class="workflow-step" id="stepNode3" title="Click to go to Step 3: Select Repositories">
+          <div class="step-circle"><i class="fa-solid fa-list-check"></i></div>
+          <span class="step-label">3. Select Repos</span>
+        </div>
+        <div class="workflow-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+
+        <div class="workflow-step" id="stepNode4" title="Click to go to Step 4: Install / Enable">
+          <div class="step-circle"><i class="fa-solid fa-toggle-on"></i></div>
+          <span class="step-label">4. Install / Enable</span>
+        </div>
+        <div class="workflow-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+
+        <div class="workflow-step" id="stepNode5" title="Click to go to Step 5: DONE ✅">
+          <div class="step-circle"><i class="fa-solid fa-circle-check"></i></div>
+          <span class="step-label">5. DONE ✅</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Navigation Tabs -->
+    <div class="tab-navigation">
+      <button class="tab-btn active" id="tabOnboardingBtn">
+        <i class="fa-solid fa-rocket"></i> App Setup & Onboarding
+      </button>
+      <button class="tab-btn" id="tabReviewBtn">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Instant PR Reviewer
+      </button>
+      <button class="tab-btn" id="tabWebhookBtn">
+        <i class="fa-solid fa-network-wired"></i> Webhooks & Event Listener
+      </button>
+    </div>
+
+    <!-- TAB 1: ONBOARDING & SETUP WIZARD -->
+    <div id="tabOnboarding" class="tab-content active">
+      
+      <!-- Wizard Step Container -->
+      <section class="hero-card">
+        
+        <!-- STEP 1: Connect GitHub -->
+        <div id="stepView1" class="wizard-step-view">
+          <div class="hero-header">
+            <h1>Connect GitHub Account</h1>
+            <p>Authorize your GitHub account or enter a GitHub Access Token to connect the AI Code Review Bot.</p>
+          </div>
+
+          <div class="connect-box">
+            <div class="input-group">
+              <label for="githubTokenInput" class="input-label">GitHub Personal Access Token / OAuth Key</label>
+              <div class="input-wrapper">
+                <i class="fa-solid fa-key input-icon"></i>
+                <input 
+                  type="password" 
+                  id="githubTokenInput" 
+                  class="input-field" 
+                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                >
+              </div>
+              <p class="field-help">Required permissions: <code>repo</code> (Full control of private repositories) or <code>public_repo</code>, <code>read:user</code>.</p>
+            </div>
+
+            <div class="btn-group">
+              <button type="button" id="btnConnectGithub" class="btn-primary">
+                <i class="fa-brands fa-github"></i>
+                <span>Connect GitHub</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Authorize App -->
+        <div id="stepView2" class="wizard-step-view" style="display: none;">
+          <div class="hero-header">
+            <h1>Authorizing App Access</h1>
+            <p>Verifying scopes, repository permissions, and identity with GitHub API...</p>
+          </div>
+
+          <div class="profile-card" id="userProfileCard">
+            <div class="profile-avatar-wrapper">
+              <img id="userAvatar" src="https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" alt="User Avatar" class="profile-avatar">
+            </div>
+            <div class="profile-info">
+              <h3 id="userName" class="profile-name">Connecting User...</h3>
+              <p id="userHandle" class="profile-handle">@username</p>
+              <div class="permission-tags">
+                <span class="tag"><i class="fa-solid fa-check"></i> Pull Requests: Read & Write</span>
+                <span class="tag"><i class="fa-solid fa-check"></i> Webhooks: Auto Receiver</span>
+                <span class="tag"><i class="fa-solid fa-check"></i> Code Diffs: Analysis Ready</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button type="button" id="btnAuthorizeApp" class="btn-primary">
+              <i class="fa-solid fa-shield-heart"></i>
+              <span>Authorize & Continue to Repositories</span>
+            </button>
+            <button type="button" id="btnBackToConnect" class="btn-secondary">
+              <i class="fa-solid fa-arrow-left"></i>
+              <span>Back to Connect</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 3: Select Repositories -->
+        <div id="stepView3" class="wizard-step-view" style="display: none;">
+          <div class="hero-header">
+            <h1>Select Repositories</h1>
+            <p>Choose which repositories the AI Code Review Bot should automatically review when a new PR is opened.</p>
+          </div>
+
+          <div class="repo-filter-bar">
+            <div class="input-wrapper search-wrapper">
+              <i class="fa-solid fa-magnifying-glass input-icon"></i>
+              <input type="text" id="repoSearchInput" class="input-field" placeholder="Search your repositories...">
+            </div>
+            <button type="button" id="btnSelectAllRepos" class="btn-secondary">
+              <i class="fa-solid fa-check-double"></i> Select All
+            </button>
+          </div>
+
+          <div id="repoListContainer" class="repo-grid">
+            <div class="loading-state">
+              <i class="fa-solid fa-spinner fa-spin"></i> Loading repositories...
+            </div>
+          </div>
+
+          <div class="btn-group" style="margin-top: 24px;">
+            <button type="button" id="btnProceedToInstall" class="btn-primary">
+              <i class="fa-solid fa-arrow-right"></i>
+              <span>Proceed to Enable Bot</span>
+            </button>
+            <button type="button" id="btnBackToAuthorize" class="btn-secondary">
+              <i class="fa-solid fa-arrow-left"></i>
+              <span>Back</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 4: Install / Enable -->
+        <div id="stepView4" class="wizard-step-view" style="display: none;">
+          <div class="hero-header">
+            <h1>Install & Enable Bot</h1>
+            <p>Review integration settings and activate automated PR reviews for selected repositories.</p>
+          </div>
+
+          <div class="install-summary-box">
+            <h3>Selected Repositories (<span id="selectedCountBadge">0</span>)</h3>
+            <ul id="selectedReposSummaryList" class="summary-list">
+              <!-- Dynamically populated -->
+            </ul>
+
+            <div class="config-highlights">
+              <div class="config-item">
+                <i class="fa-solid fa-bolt text-cyan"></i>
+                <div>
+                  <strong>Automatic PR Event Trigger</strong>
+                  <p>Bot triggers automatically when a PR is <code>opened</code>, <code>synchronize</code>, or <code>reopened</code>.</p>
+                </div>
+              </div>
+              <div class="config-item">
+                <i class="fa-solid fa-brain text-purple"></i>
+                <div>
+                  <strong>Google Gemini 2.5 Flash Engine</strong>
+                  <p>Fetches changed files, generates structured code suggestions, and posts line comments directly to PR.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button type="button" id="btnInstallEnable" class="btn-primary">
+              <i class="fa-solid fa-toggle-on"></i>
+              <span>Install & Enable Bot Now</span>
+            </button>
+            <button type="button" id="btnBackToSelectRepos" class="btn-secondary">
+              <i class="fa-solid fa-arrow-left"></i>
+              <span>Back to Select Repositories</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 5: DONE ✅ -->
+        <div id="stepView5" class="wizard-step-view" style="display: none;">
+          <div class="success-banner-card">
+            <div class="success-icon">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h2>DONE ✅ Integration Active!</h2>
+            <p>Your GitHub repositories are now connected to AI Code Review Bot. Every new Pull Request will be automatically reviewed by Gemini AI!</p>
+          </div>
+
+          <div class="active-repos-panel">
+            <h3>Active Repositories</h3>
+            <div id="installedReposChipsList" class="installed-chips-grid">
+              <!-- List of active installed repos -->
+            </div>
+          </div>
+
+          <div class="flow-architecture-card">
+            <h3><i class="fa-solid fa-diagram-project"></i> How Your Automated Review Flow Works</h3>
+            <div class="flow-steps-mini">
+              <div class="mini-step">
+                <span class="step-num">1</span>
+                <span>User opens New PR on GitHub</span>
+              </div>
+              <i class="fa-solid fa-arrow-right mini-arrow"></i>
+              <div class="mini-step">
+                <span class="step-num">2</span>
+                <span>Bot receives PR Webhook Event</span>
+              </div>
+              <i class="fa-solid fa-arrow-right mini-arrow"></i>
+              <div class="mini-step">
+                <span class="step-num">3</span>
+                <span>Fetches diffs & code patch</span>
+              </div>
+              <i class="fa-solid fa-arrow-right mini-arrow"></i>
+              <div class="mini-step">
+                <span class="step-num">4</span>
+                <span>Gemini analyzes code</span>
+              </div>
+              <i class="fa-solid fa-arrow-right mini-arrow"></i>
+              <div class="mini-step">
+                <span class="step-num">5</span>
+                <span>Automated review appears on PR ✅</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button type="button" id="btnGoToReviewTab" class="btn-primary">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Try Instant PR Reviewer</span>
+            </button>
+            <button type="button" id="btnBackToSelectReposFromDone" class="btn-secondary">
+              <i class="fa-solid fa-list-check"></i>
+              <span>Add / Modify Repositories</span>
+            </button>
+            <button type="button" id="btnResetWizard" class="btn-secondary">
+              <i class="fa-solid fa-rotate-left"></i>
+              <span>Reconnect GitHub</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- TAB 2: INSTANT PR REVIEWER -->
+    <div id="tabReview" class="tab-content">
+      
+      <!-- Hero Input Panel -->
+      <section class="hero-card">
+        <div class="hero-header">
+          <h1>Instant PR Code Reviewer</h1>
+          <p>Analyze changed files, detect potential bugs, and trigger automated AI code reviews on any GitHub Pull Request.</p>
+        </div>
+
+        <!-- Review Form -->
+        <form id="reviewForm">
+          
+          <div class="input-group">
+            <label for="prUrlInput" class="input-label">GitHub Pull Request URL</label>
+            <div class="input-wrapper">
+              <i class="fa-brands fa-github input-icon"></i>
+              <input 
+                type="url" 
+                id="prUrlInput" 
+                class="input-field" 
+                placeholder="e.g. https://github.com/owner/repository/pull/1"
+              >
+            </div>
+          </div>
+
+          <!-- Dynamic Presets Container -->
+          <div class="presets-container" id="presetsContainer">
+            <span class="preset-title">Selected Repos:</span>
+            <div id="dynamicPresetChips" style="display: inline-flex; gap: 8px; flex-wrap: wrap;">
+              <!-- Dynamically populated from user's selected/installed repositories -->
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" id="submitBtn" class="btn-primary">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span id="btnText">Start AI Code Review</span>
+          </button>
+
+        </form>
+      </section>
+
+      <!-- Loading Card -->
+      <section id="loadingCard" class="loading-card">
+        <div class="loading-spinner-wrapper">
+          <div class="spinner-outer"></div>
+          <div class="spinner-inner">
+            <i class="fa-solid fa-brain"></i>
+          </div>
+        </div>
+        <h2 class="loading-title">Analyzing Code Diffs with Gemini AI</h2>
+        <p class="loading-subtitle">Fetching changed files from GitHub and generating intelligent code reviews...</p>
+        
+        <div class="progress-steps">
+          <div class="step-item done">
+            <i class="fa-solid fa-check-circle"></i>
+            <span>PR Metadata</span>
+          </div>
+          <div class="step-item active">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>Gemini AI Processing</span>
+          </div>
+          <div class="step-item">
+            <i class="fa-regular fa-circle"></i>
+            <span>Posting Comment</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results Section -->
+      <section id="resultsSection" class="results-section">
+        <div class="results-header">
+          <div class="results-title-group">
+            <h2 id="activeRepoTitle" class="results-title">Repository Review</h2>
+            <span id="activePrBadge" class="pr-badge">PR #1</span>
+          </div>
+
+          <div class="action-bar">
+            <button id="btnAutoFix" class="btn-autofix" title="Automatically create a branch and open a companion PR with all AI fixes applied">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span id="btnAutoFixText">⚡ Auto-Fix This PR</span>
+            </button>
+            <button id="btnCopy" class="btn-secondary">
+              <i class="fa-regular fa-copy"></i>
+              <span>Copy Markdown</span>
+            </button>
+            <button id="btnDownload" class="btn-secondary">
+              <i class="fa-solid fa-download"></i>
+              <span>Download Report</span>
+            </button>
+            <a id="btnViewGithub" href="#" target="_blank" rel="noopener" class="btn-secondary">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              <span>View on GitHub</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Self-Healing PR Result Banner -->
+        <div id="autofixBanner" class="autofix-banner" style="display: none;">
+          <div class="autofix-banner-badge">
+            <i class="fa-solid fa-bolt"></i>
+            <span>SELF-HEALING PR ACTIVE</span>
+          </div>
+          <div class="autofix-banner-body">
+            <div class="autofix-banner-text">
+              <h3 id="autofixBannerTitle">Companion Fix PR Created!</h3>
+              <p id="autofixBannerMsg">Production-grade fixes and security patches have been committed to a dedicated branch and opened as a companion PR.</p>
+              <div id="autofixFilesBadgeList" class="autofix-files-container"></div>
+            </div>
+            <div class="autofix-banner-cta">
+              <a id="btnViewCompanionPr" href="#" target="_blank" rel="noopener" class="btn-primary btn-cta-fix">
+                <i class="fa-solid fa-code-pull-request"></i>
+                <span>View Fix PR on GitHub</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- File Explorer Grid -->
+        <div class="explorer-layout">
+          <!-- Sidebar File List -->
+          <aside class="file-sidebar">
+            <div class="sidebar-title">Changed Files</div>
+            <div id="fileList" class="file-list">
+              <!-- Dynamically populated file tabs -->
+            </div>
+          </aside>
+
+          <!-- Markdown Output Panel -->
+          <main class="review-content-card">
+            <div id="reviewOutput" class="markdown-body">
+              <!-- Dynamically rendered markdown review -->
+            </div>
+          </main>
+        </div>
+
+        <!-- Interactive PR Chat Drawer / Thread Discussion -->
+        <section class="pr-chat-section">
+          <div class="chat-header">
+            <div class="chat-title">
+              <i class="fa-solid fa-comments text-cyan"></i>
+              <span>Interactive PR Discussion (Back-and-Forth Chat)</span>
+              <span class="badge-live"><i class="fa-solid fa-circle"></i> GitHub Thread Sync</span>
+            </div>
+            <p class="chat-subtitle">Ask questions, request alternate implementations, or clarify code (e.g. <em>"Can we optimize this using a set instead of a list?"</em>). Also active on GitHub: reply to any PR review comment to chat with the bot.</p>
+          </div>
+
+          <div id="prChatMessages" class="pr-chat-messages">
+            <div class="chat-message bot">
+              <div class="chat-avatar"><i class="fa-solid fa-robot"></i></div>
+              <div class="chat-bubble">
+                <p>👋 <strong>AI Reviewer:</strong> I've analyzed this Pull Request. Reply to any inline comment on GitHub or ask me questions right here about optimizations, edge cases, or refactoring!</p>
+              </div>
+            </div>
+          </div>
+
+          <form id="prChatForm" class="pr-chat-form">
+            <div class="chat-input-wrapper">
+              <input type="text" id="prChatInput" class="chat-input" placeholder="Ask AI a question about this PR (e.g. 'Can we optimize this with a set instead of a list?')...">
+              <button type="submit" id="btnSendChat" class="btn-send-chat" title="Send Question">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span id="btnSendChatText">Send</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      </section>
+
+
+    </div>
+
+    <!-- TAB 3: WEBHOOKS & EVENT LISTENER -->
+    <div id="tabWebhook" class="tab-content">
+      <section class="hero-card">
+        <div class="hero-header">
+          <h1>GitHub Webhook & Event Listener</h1>
+          <p>Configured webhook settings for automated pull request events.</p>
+        </div>
+
+        <div class="webhook-details-grid">
+          <div class="detail-card">
+            <span class="detail-label">Payload URL</span>
+            <code class="detail-value" id="webhookPayloadUrl">http://your-server-domain/webhook</code>
+          </div>
+          <div class="detail-card">
+            <span class="detail-label">Content type</span>
+            <code class="detail-value">application/json</code>
+          </div>
+          <div class="detail-card">
+            <span class="detail-label">Trigger Events</span>
+            <code class="detail-value">Pull requests (opened, synchronize, reopened), Issue comments</code>
+          </div>
+          <div class="detail-card">
+            <span class="detail-label">Status</span>
+            <span class="status-badge-active"><i class="fa-solid fa-circle-check"></i> LISTENING (Ready for PRs)</span>
+          </div>
+        </div>
+
+        <div class="webhook-instructions">
+          <h3><i class="fa-brands fa-github"></i> Manual Webhook Setup Instructions</h3>
+          <ol class="setup-steps-list">
+            <li>Go to your GitHub Repository -> <strong>Settings</strong> -> <strong>Webhooks</strong> -> <strong>Add webhook</strong>.</li>
+            <li>Set <strong>Payload URL</strong> to <code>http://your-server-host/webhook</code> (or your ngrok / public URL).</li>
+            <li>Set <strong>Content type</strong> to <code>application/json</code>.</li>
+            <li>Select <strong>Let me select individual events</strong> and check <code>Pull requests</code> & <code>Issue comments</code>.</li>
+            <li>Click <strong>Add webhook</strong>. From now on, every new PR will automatically get an AI code review comment from Gemini!</li>
+          </ol>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <!-- External Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+  
+  <!-- Custom JS -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
